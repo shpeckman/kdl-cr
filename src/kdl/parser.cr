@@ -2,16 +2,15 @@ require "./tokenizer"
 require "./document"
 require "./node"
 require "./value"
+require "./error"
 
 module KDL
   class Parser
     private getter parse_comments
     private getter first_comment : String?
 
-    class Error < Exception
-      def initialize(message, line, column)
-        super("#{message} (#{line}:#{column})")
-      end
+    # Raised for tokens that don't make a KDL document.
+    class Error < ParseError
     end
 
     def initialize(*, @parse_comments = true)
@@ -55,9 +54,11 @@ module KDL
 
       node : KDL::Node
       type : String?
+      start = @tokenizer.peek_token
       begin
         type = parse_type
         node = KDL::Node.new(identifier, comment: comment)
+        node.location = Location.new(start.line, start.column)
       rescue error
         raise_error error unless type.nil?
         return {false, nil}
@@ -136,8 +137,11 @@ module KDL
             raise_error "Unexpected #{peek.type}", peek if has_children
             t = @tokenizer.peek_token_after_next
             if t.type == KDL::Token::Type::EQUALS
-              p = parse_prop(comment)
-              node.properties[p[0]] = p[1] unless commented
+              key, value, location = parse_prop(comment)
+              unless commented
+                node.properties[key] = value
+                node.property_locations[key] = location
+              end
             else
               v = parse_value(comment)
               node.arguments << v unless commented
@@ -191,10 +195,11 @@ module KDL
     end
 
     private def parse_prop(comment)
+      start = @tokenizer.peek_token
       name = identifier
       expect(KDL::Token::Type::EQUALS)
       value = parse_value(comment)
-      return {name, value}
+      {name, value, Location.new(start.line, start.column)}
     end
 
     private def parse_children
@@ -206,10 +211,12 @@ module KDL
     end
 
     private def parse_value(comment)
+      start = @tokenizer.peek_token
       type = parse_type
       t = @tokenizer.next_token
       v = value_without_type(t)
       v.comment = comment
+      v.location = Location.new(start.line, start.column)
       return v if type.nil?
       v.as_type(type) # TODO: type parser
     end
@@ -312,7 +319,7 @@ module KDL
       case error
       when String then raise Error.new(error, line, column)
       when Error  then raise error
-      else             raise Error.new(error.message, line, column)
+      else             raise Error.new(error.message || error.class.name, line, column)
       end
     end
   end

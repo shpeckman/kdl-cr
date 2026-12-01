@@ -1,3 +1,5 @@
+require "./error"
+
 module KDL
   annotation Argument; end
   annotation Arguments; end
@@ -7,7 +9,8 @@ module KDL
   annotation Children; end
 
   module Serializable
-    class Error < Exception
+    # Raised when a node doesn't fit the type it is read into.
+    class Error < KDL::Error
       getter klass : String
       getter attribute : String?
 
@@ -55,12 +58,12 @@ module KDL
         {{expr}}.as({{type}})
       {% end %}
     end
-  
+
     macro included
       def self.from_kdl(doc)
         new doc
       end
-    
+
       def self.new(node : ::KDL::Node)
         new_from_kdl_node(node)
       end
@@ -85,12 +88,12 @@ module KDL
 
     def initialize(*, __node_for_kdl_serializable node : ::KDL::Node)
       {% begin %}
-        {% argument_annos   = [] of Nil %}
-        {% arguments_anno   = nil %}
-        {% property_annos   = {} of Nil => Nil %}
-        {% properties_anno  = nil %}
-        {% child_annos      = {} of Nil => Nil %}
-        {% children_annos   = {} of Nil => Nil %}
+        {% argument_annos = [] of Nil %}
+        {% arguments_anno = nil %}
+        {% property_annos = {} of Nil => Nil %}
+        {% properties_anno = nil %}
+        {% child_annos = {} of Nil => Nil %}
+        {% children_annos = {} of Nil => Nil %}
         {% other_properties = {} of Nil => Nil %}
 
         {% all_properties = {} of Nil => Nil %}
@@ -106,7 +109,7 @@ module KDL
                   nilable:     ivar.type.nilable?,
                   type:        ivar.type,
                   converter:   ann[:converter],
-                  presence:    ann[:presence]
+                  presence:    ann[:presence],
                 }
                 argument_annos << prop
                 all_properties[ivar.id] = prop
@@ -122,7 +125,7 @@ module KDL
                   nilable:     ivar.type.nilable?,
                   type:        ivar.type,
                   converter:   ann[:converter],
-                  presence:    ann[:presence]
+                  presence:    ann[:presence],
                 }
                 all_properties[ivar.id] = arguments_anno
               %}
@@ -137,7 +140,7 @@ module KDL
                   nilable:     ivar.type.nilable?,
                   type:        ivar.type,
                   converter:   ann[:converter],
-                  presence:    ann[:presence]
+                  presence:    ann[:presence],
                 }
                 all_properties[ivar.id] = property_annos[ivar.id]
               %}
@@ -152,7 +155,7 @@ module KDL
                   nilable:     ivar.type.nilable?,
                   type:        ivar.type,
                   converter:   ann[:converter],
-                  presence:    ann[:presence]
+                  presence:    ann[:presence],
                 }
                 all_properties[ivar.id] = properties_anno
               %}
@@ -170,7 +173,7 @@ module KDL
                   presence:      ann[:presence],
                   unwrap:        ann[:unwrap],
                   children_name: ann[:children_name] || "-",
-                  property_name: ann[:property_name]
+                  property_name: ann[:property_name],
                 }
                 all_properties[ivar.id] = child_annos[ivar.id]
               %}
@@ -186,7 +189,7 @@ module KDL
                   type:        ivar.type,
                   converter:   ann[:converter],
                   presence:    ann[:presence],
-                  unwrap:      ann[:unwrap]
+                  unwrap:      ann[:unwrap],
                 }
                 all_properties[ivar.id] = children_annos[ivar.id]
               %}
@@ -198,7 +201,7 @@ module KDL
                 has_default: ivar.has_default_value?,
                 default:     ivar.default_value,
                 nilable:     ivar.type.nilable?,
-                type:        ivar.type
+                type:        ivar.type,
               }
               all_properties[ivar.id] = other_properties[ivar.id]
             %}
@@ -310,9 +313,9 @@ module KDL
                     presence:      ann[:presence],
                     unwrap:        ann[:unwrap],
                     children_name: ann[:children_name] || "-",
-                    property_name: ann[:property_name]
+                    property_name: ann[:property_name],
                   })
-                 %}
+                %}
               {% end %}
             {% elsif ann = ivar.annotation(::KDL::Children) %}
               {% if ann[:unwrap] == "argument" %}

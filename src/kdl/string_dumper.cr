@@ -26,9 +26,11 @@ module KDL
         "()[]/\\\"#".chars +
         ('\u{0}'..'\u{20}').to_a
 
+    # A bare identifier may not be a keyword without its `#`, nor start
+    # like a number: a digit, a sign or a dot before a digit.
     private def self.bare_identifier?(name : String)
       case name
-      when "", "true", "fase", "null", "#true", "#false", "#null", /\A\.?\d/
+      when "", "true", "false", "null", "inf", "-inf", "nan", /\A[-+]?\.?\d/
         false
       else
         !name.chars.any? { |c| FORBIDDEN.includes?(c) }

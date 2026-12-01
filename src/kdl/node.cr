@@ -6,6 +6,12 @@ module KDL
     property children
     property type
     property comment
+    # Returns where the node starts in the parsed text: its type annotation
+    # or its name. Nil for a node that wasn't parsed.
+    property location : Location?
+    # Returns where each property starts in the parsed text, by name: its
+    # key. Empty for a node that wasn't parsed.
+    getter property_locations : Hash(String, Location) { {} of String => Location }
 
     def initialize(
       @name : String,

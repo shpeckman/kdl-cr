@@ -50,6 +50,10 @@ describe KDL::Tokenizer do
       KDL::Tokenizer.new("0x0123456789ABCDEF").next_token.should eq(KDL::Token.new(KDL::Token::Type::INTEGER, 0x0123456789ABCDEF))
       KDL::Tokenizer.new("0o01234567").next_token.should eq(KDL::Token.new(KDL::Token::Type::INTEGER, 0o01234567))
       KDL::Tokenizer.new("0b010101").next_token.should eq(KDL::Token.new(KDL::Token::Type::INTEGER, 0b010101))
+      KDL::Tokenizer.new("-0x10").next_token.should eq(KDL::Token.new(KDL::Token::Type::INTEGER, -16))
+      KDL::Tokenizer.new("+0x10").next_token.should eq(KDL::Token.new(KDL::Token::Type::INTEGER, 16))
+      KDL::Tokenizer.new("-0o17").next_token.should eq(KDL::Token.new(KDL::Token::Type::INTEGER, -15))
+      KDL::Tokenizer.new("+0b101").next_token.should eq(KDL::Token.new(KDL::Token::Type::INTEGER, 5))
     end
 
     it "tokenizes float" do

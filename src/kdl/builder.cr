@@ -1,8 +1,10 @@
 require "./document"
+require "./error"
 
 module KDL
   class Builder
-    class Error < Exception
+    # Raised for an argument or property outside a node.
+    class Error < KDL::Error
     end
 
     private getter document

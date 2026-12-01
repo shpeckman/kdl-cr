@@ -8,6 +8,9 @@ module KDL
     property value : Type
     property type : String?
     property comment : String?
+    # Returns where the value starts in the parsed text: its type annotation
+    # or the value itself. Nil for a value that wasn't parsed.
+    property location : Location?
 
     def initialize(
       @value : Type,
@@ -62,7 +65,7 @@ module KDL
     # Checks that the underlying value is `Int`, and returns its value as an `Int64`.
     # Returns `nil` otherwise.
     def as_i64? : Int64?
-      as_i64 if @value.is_a?(Int64)
+      as_i64 if @value.is_a?(Int)
     end
 
     # Checks that the underlying value is `Float` (or `Int`), and returns its value as an `Float64`.
@@ -175,37 +178,37 @@ end
 
 class Object
   def ===(other : KDL::Value)
-    self === other.raw
+    self === other.value
   end
 end
 
 struct Value
   def ==(other : KDL::Value)
-    self == other.raw
+    self == other.value
   end
 end
 
 class Reference
   def ==(other : KDL::Value)
-    self == other.raw
+    self == other.value
   end
 end
 
 class Array
   def ==(other : KDL::Value)
-    self == other.raw
+    self == other.value
   end
 end
 
 class Hash
   def ==(other : KDL::Value)
-    self == other.raw
+    self == other.value
   end
 end
 
 class Regex
   def ===(other : KDL::Value)
-    value = self === other.raw
+    value = self === other.value
     $~ = $~
     value
   end

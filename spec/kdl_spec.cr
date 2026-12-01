@@ -13,7 +13,7 @@ describe KDL do
       end
     else
       it "#{name} does not parse" do
-        expect_raises(Exception) { KDL.load_file(File.read(input)) }
+        expect_raises(KDL::ParseError) { KDL.load_file(input) }
       end
     end
   end

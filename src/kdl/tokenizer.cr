@@ -1,4 +1,5 @@
 require "big"
+require "./error"
 
 module KDL
   struct Token
@@ -40,10 +41,8 @@ module KDL
   end
 
   class Tokenizer
-    class Error < Exception
-      def initialize(message, line, column)
-        super("#{message} (#{line}:#{column})")
-      end
+    # Raised for text that has no KDL tokens.
+    class Error < ParseError
     end
 
     enum Context
@@ -256,7 +255,7 @@ module KDL
             self.context = Context::Keyword
             @buffer = c.to_s
             traverse 1
-          when '-'
+          when '-', '+'
             n = self[@index + 1]
             if /[0-9]/ === n.to_s
               n2 = self[@index + 2]
@@ -272,7 +271,7 @@ module KDL
               traverse 1
             end
             @buffer = c.to_s
-          when ->(c : Char?) { /[0-9+]/ === c.to_s }
+          when ->(c : Char?) { /[0-9]/ === c.to_s }
             n = self[@index + 1]
             if c == '0' && (n == 'b' || n == 'o' || n == 'x')
               traverse 2
@@ -352,7 +351,7 @@ module KDL
             case @buffer
             when "true", "false", "null", "inf", "-inf", "nan"
               raise_error "Identifier cannot be a literal"
-            when /\A\.\d/
+            when /\A[-+]?\.\d/
               raise_error "Identifier cannot look like an illegal float"
             else
               return token(Token::Type::IDENT, @buffer)
@@ -563,6 +562,7 @@ module KDL
       n.times do |i|
         case self[@index + i]
         when '\r'
+          @line += 1 unless self[@index + i + 1] == '\n'
           @column = 1
         when ->(c : Char?) { NEWLINES.includes? c }
           @line += 1
@@ -582,7 +582,7 @@ module KDL
       case error
       when String then raise Error.new(error, @line, @column)
       when Error  then raise error
-      else             raise Error.new(error.message, @line, @column)
+      else             raise Error.new(error.message || error.class.name, @line, @column)
       end
     end
 
@@ -645,6 +645,7 @@ module KDL
 
       token(Token::Type::INTEGER, Int64.new(munch_underscores(s), 10), {:format => "%d"})
     rescue e
+      raise_error "Identifier cannot look like an illegal float" if s.matches?(/\A[-+]?\.\d/)
       if INITIAL_IDENTIFIER_CHARS === s[0].to_s && s[1..-1].each_char.all? { |c| IDENTIFER_CHARS === c.to_s }
         token(Token::Type::IDENT, s)
       else
@@ -679,20 +680,21 @@ module KDL
       nil
     end
 
+    # The buffer of a signed radix integer starts with its sign.
     private def parse_hexadecimal(s)
-      raise_error "Invalid hexadecimal value '#{s}'" unless /^[a-fA-F0-9][a-fA-F0-9_]*$/ =~ s
+      raise_error "Invalid hexadecimal value '#{s}'" unless /^[-+]?[a-fA-F0-9][a-fA-F0-9_]*$/ =~ s
 
       token(Token::Type::INTEGER, parse_int(munch_underscores(s), 16))
     end
 
     private def parse_octal(s)
-      raise_error "Invalid octal value '#{s}'" unless /^[0-7][0-7_]*$/ =~ s
+      raise_error "Invalid octal value '#{s}'" unless /^[-+]?[0-7][0-7_]*$/ =~ s
 
       token(Token::Type::INTEGER, parse_int(munch_underscores(s), 8))
     end
 
     private def parse_binary(s)
-      raise_error "Invalid binary value '#{s}'" unless /^[01][01_]*$/ =~ s
+      raise_error "Invalid binary value '#{s}'" unless /^[-+]?[01][01_]*$/ =~ s
 
       token(Token::Type::INTEGER, parse_int(munch_underscores(s), 2))
     end
@@ -730,7 +732,7 @@ module KDL
           digits = m[3..-2]
           raise_error "Invalid code point #{digits}" if digits.size > 6
           i = Int64.new(digits, 16)
-          if i < 0 || i > 0x10FFFF
+          if i < 0 || i > 0x10FFFF || 0xD800 <= i <= 0xDFFF
             raise_error "Invalid code point #{i}"
           end
           i.chr

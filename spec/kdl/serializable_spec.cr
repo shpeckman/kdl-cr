@@ -93,10 +93,10 @@ describe KDL::Serializable do
     obj.numbers.should eq [1, 22, 333]
     obj.foo.should eq "a"
     obj.bar.should eq "b"
-    obj.map.should eq({ "baz" => "c", "qux" => "d" })
+    obj.map.should eq({"baz" => "c", "qux" => "d"})
     obj.arg.should eq "arg2"
     obj.args.should eq ["x", "y", "z"]
-    obj.props.should eq({ "a" => "x", "b" => "y", "c" => "z" })
+    obj.props.should eq({"a" => "x", "b" => "y", "c" => "z"})
     obj.feature_name.should eq("florp")
     obj.feature_enabled.should eq(true)
     obj.feature_option.should eq(42_u64)
